@@ -11,12 +11,14 @@ const Header = () => {
 
   const profileOptions = [
     { label: 'Ver mi perfil', action: 'profile' },
+    { label: 'Usuarios externos', action: 'external-users' },
     { label: 'Mis publicaciones', action: 'mis-publicaciones' },
     { label: 'Cerrar Sesión', action: 'logout' },
   ];
 
   const guestOptions = [
     { label: 'Iniciar Sesión', action: 'login' },
+    { label: 'Usuarios externos', action: 'external-users' },
     { label: 'Registrarme', action: 'register' },
   ];
 

@@ -1,19 +1,24 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import TextField from '@mui/material/TextField';
+import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
 
 const LoginForm = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting }
+  } = useForm();
 
-    const credentials = { email, password };
+  const onSubmit = async (data) => {
+    const credentials = { email: data.email, password: data.password };
     const result = await login(credentials);
 
     if (result.success) {
@@ -25,48 +30,60 @@ const LoginForm = () => {
         navigate('/');
       }
     } else {
-      setErrorMsg(result.message || 'Credenciales inválidas');
+      // show error using alert
+      // store error temporarily in sessionStorage to display after render if needed
+      sessionStorage.setItem('loginError', result.message || 'Credenciales inválidas');
+      // Force a re-render by navigating to same page (simple approach) or we could use state.
+      navigate('/login');
     }
   };
 
+  // Read any existing error from sessionStorage (set on failed login)
+  const loginError = typeof window !== 'undefined' ? sessionStorage.getItem('loginError') : null;
+  if (loginError) {
+    sessionStorage.removeItem('loginError');
+  }
+
   return (
-    <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadow-md">
+    <Box maxWidth={480} mx="auto" p={4} bgcolor="background.paper" borderRadius={2} boxShadow={3}>
       <h2 className="text-2xl font-bold mb-6 text-center">Iniciar Sesión</h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Correo electrónico</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full mt-1 px-4 py-2 border border-gray-300 rounded-md"
-            required
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Contraseña</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full mt-1 px-4 py-2 border border-gray-300 rounded-md"
-            required
-          />
-        </div>
-        {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
-        <button
-          type="submit"
-          className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition"
-        >
+      {loginError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {loginError}
+        </Alert>
+      )}
+      <Box component="form" noValidate onSubmit={handleSubmit(onSubmit)} sx={{ display: 'grid', gap: 2 }}>
+        <TextField
+          label="Correo electrónico"
+          type="email"
+          variant="outlined"
+          fullWidth
+          {...register('email', { required: 'El correo es obligatorio' })}
+          error={!!errors.email}
+          helperText={errors.email?.message}
+        />
+
+        <TextField
+          label="Contraseña"
+          type="password"
+          variant="outlined"
+          fullWidth
+          {...register('password', { required: 'La contraseña es obligatoria' })}
+          error={!!errors.password}
+          helperText={errors.password?.message}
+        />
+
+        <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting}>
           Ingresar
-        </button>
-        <div className="text-sm text-center mt-2">
+        </Button>
+
+        <Box textAlign="center">
           <Link to="/forgot-password" className="text-blue-600 hover:underline">
             ¿Olvidaste tu contraseña?
           </Link>
-        </div>
-      </form>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 
